@@ -1,0 +1,8 @@
+# Draw.io
+.$*.bkp
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
