@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Технологический радар "Будущее 2.0"</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+  }
+  svg#radar {
+    display: block;
+    margin: 0 auto;
+  }
+  svg#radar g[id^="legendItem"] text {
+    font-size: 12px !important;
+  }
+</style>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://opensource.zalando.com/tech-radar/release/radar-0.12.js"></script>
+</head>
+<body>
+<svg id="radar"></svg>
+<script>
+const config = {
+  svg_id: "radar",
+  title: "Технологический радар \"Будущее 2.0\"",
+  date: "",
+  width: 1800,
+  height: 1180,
+  scale: 1,
+  print_layout: true,
+  links_in_new_tabs: false,
+  font_family: "Arial, Helvetica, sans-serif",
+  colors: {
+    background: "#ffffff",
+    grid: "#bbbbbb",
+    inactive: "#dddddd"
+  },
+  legend_column_width: 230,
+  legend_line_height: 15,
+  legend_offset: [
+    { x: 415, y: 110 },
+    { x: -875, y: 110 },
+    { x: -875, y: -410 },
+    { x: 415, y: -410 }
+  ],
+  title_offset: { x: -875, y: -505 },
+  footer_offset: { x: -285, y: 445 },
+  quadrants: [
+    { name: "Языки и фреймворки" },
+    { name: "Инструменты" },
+    { name: "Методологии и практики" },
+    { name: "Платформы и хранение данных" }
+  ],
+  rings: [
+    { name: "ADOPT", color: "#5ba300" },
+    { name: "TRIAL", color: "#009eb0" },
+    { name: "ASSESS", color: "#c7ba00" },
+    { name: "HOLD", color: "#e09b96" }
+  ],
+  entries: [
+    { label: "Golang [С2, С3, С4]", quadrant: 0, ring: 0, moved: 0 },
+    { label: "Java [С1, С2]", quadrant: 0, ring: 0, moved: 0 },
+    { label: "Python + FastAPI [С3]", quadrant: 0, ring: 0, moved: 0 },
+    { label: "gRPC + Protobuf (mTLS) [С2, С3, С5]", quadrant: 0, ring: 0, moved: 2 },
+    { label: "TypeScript + React [С2]", quadrant: 0, ring: 1, moved: 2 },
+    { label: "PowerBuilder [С3]", quadrant: 0, ring: 3, moved: -1 },
+
+    { label: "Terraform [С1-С5]", quadrant: 1, ring: 0, moved: 2 },
+    { label: "Keycloak (OIDC/SAML) и Vault/KMS [С5]", quadrant: 1, ring: 0, moved: 2 },
+    { label: "DataLens [С1, С5]", quadrant: 1, ring: 1, moved: 2 },
+    { label: "Kafka Connect [С1, С4]", quadrant: 1, ring: 1, moved: 2 },
+    { label: "Kong API Gateway [С4, С5]", quadrant: 1, ring: 1, moved: 2 },
+    { label: "Great Expectations [С1]", quadrant: 1, ring: 2, moved: 2 },
+    { label: "Power BI (кастомизации DWH) [С1]", quadrant: 1, ring: 3, moved: -1 },
+    { label: "Apache Camel (ESB) [С2, С3]", quadrant: 1, ring: 3, moved: -1 },
+
+    { label: "Доменное разделение и ACL [С2, С3, С4]", quadrant: 2, ring: 0, moved: 2 },
+    { label: "Событийная интеграция и контракты схем [С1, С2, С4]", quadrant: 2, ring: 0, moved: 2 },
+    { label: "Infrastructure as Code и георезерв [С2, С3, С5]", quadrant: 2, ring: 0, moved: 2 },
+    { label: "Обезличивание, RBAC/ABAC и RLS [С1, С5]", quadrant: 2, ring: 0, moved: 2 },
+    { label: "Data Mesh (доменные витрины) [С1, С4]", quadrant: 2, ring: 1, moved: 2 },
+    { label: "Бизнес-логика в хранимых процедурах DWH [С1-С3]", quadrant: 2, ring: 3, moved: -1 },
+
+    { label: "Облачная инфраструктура IaaS [С1-С5]", quadrant: 3, ring: 0, moved: 2 },
+    { label: "PostgreSQL [С1, С2, С3, С5]", quadrant: 3, ring: 0, moved: 2 },
+    { label: "S3 Object Storage [С1, С3, С4, С5]", quadrant: 3, ring: 0, moved: 2 },
+    { label: "Apache Kafka + Schema Registry [С1, С2, С4]", quadrant: 3, ring: 0, moved: 2 },
+    { label: "Apache Iceberg + Parquet [С1, С4]", quadrant: 3, ring: 1, moved: 2 },
+    { label: "Trino [С1, С5]", quadrant: 3, ring: 1, moved: 2 },
+    { label: "Hive Metastore + Apache Atlas [С1, С4, С5]", quadrant: 3, ring: 1, moved: 2 },
+    { label: "Valkey [С2]", quadrant: 3, ring: 1, moved: 2 },
+    { label: "Apache Flink [С4]", quadrant: 3, ring: 2, moved: 2 },
+    { label: "Microsoft SQL Server 2008 [С3]", quadrant: 3, ring: 3, moved: -1 }
+  ]
+};
+
+const scenarios = [
+  "[С1] Быстрая отчетность силами бизнеса",
+  "[С2] Независимое развитие финтех-направления (банка)",
+  "[С3] Независимое развитие ИИ и бесперебойная работа клиник",
+  "[С4] Масштабирование для новых бизнесов (фармацевтика, медэлектроника)",
+  "[С5] Информационная безопасность и требования регуляторов (152-ФЗ, 323-ФЗ, ЦБ РФ)"
+];
+
+// ThoughtWorks directional pointer path hugging an r=9 circle (tip at +X).
+const TW_POINTER_PATH = "M 5.8,-9.2 Q 12.6,-5.4 16.2,0 Q 12.6,5.4 5.8,9.2 A 10.9,10.9 0 0,0 5.8,-9.2 Z";
+
+// Run d3 force layout synchronously with slightly wider spacing for outer rings/pointers.
+const createSimulation = d3.forceSimulation;
+let simulation = null;
+d3.forceSimulation = function (...args) {
+  simulation = createSimulation.apply(this, args);
+  simulation.force("collision", d3.forceCollide().radius(16).strength(0.9));
+  return simulation.stop();
+};
+
+radar_visualization(config);
+
+const rootGroup = d3.select("svg#radar > g")
+  .attr("transform", "translate(" + (config.width / 2) + "," + (config.height / 2 - 45) + ")");
+
+const QUADRANT_T = [
+  [0, Math.PI / 2],
+  [Math.PI / 2, Math.PI],
+  [-Math.PI, -Math.PI / 2],
+  [-Math.PI / 2, 0]
+];
+const RING_RADII = [130, 220, 310, 400];
+
+if (simulation) {
+  for (let i = 0; i < 350; i += 1) simulation.tick();
+
+  // Keep blips off the large ring labels and clear of ring/axis lines.
+  const labelBoxes = [];
+  d3.selectAll("text").each(function () {
+    if ((this.style.fontSize || "") === "42px") {
+      const box = this.getBBox();
+      labelBoxes.push({
+        cx: box.x + box.width / 2,
+        cy: box.y + box.height / 2,
+        halfWidth: box.width / 2 + 16,
+        halfHeight: box.height / 2 + 16
+      });
+    }
+  });
+  function onLabel(p) {
+    return labelBoxes.some((b) =>
+      Math.abs(p.x - b.cx) < b.halfWidth && Math.abs(p.y - b.cy) < b.halfHeight
+    );
+  }
+  function clampInsideSegment(d) {
+    const [tMin, tMax] = QUADRANT_T[d.quadrant];
+    const rMin = (d.ring === 0 ? 32 : RING_RADII[d.ring - 1]) + 17;
+    const rMax = RING_RADII[d.ring] - 17;
+    let r = Math.hypot(d.x, d.y);
+    let t = Math.atan2(d.y, d.x);
+    r = Math.max(rMin, Math.min(rMax, r));
+    const padAngle = Math.min(0.28, 17 / r);
+    t = Math.max(tMin + padAngle, Math.min(tMax - padAngle, t));
+    d.x = r * Math.cos(t);
+    d.y = r * Math.sin(t);
+  }
+  for (const d of config.entries) {
+    d.x = d.segment.clipx(d);
+    d.y = d.segment.clipy(d);
+    clampInsideSegment(d);
+  }
+  function minDistance(p, self) {
+    let best = Infinity;
+    for (const other of config.entries) {
+      if (other !== self) best = Math.min(best, Math.hypot(p.x - other.x, p.y - other.y));
+    }
+    return best;
+  }
+  for (const d of config.entries) {
+    if (!onLabel(d)) continue;
+    const [tMin, tMax] = QUADRANT_T[d.quadrant];
+    const rMin = (d.ring === 0 ? 32 : RING_RADII[d.ring - 1]) + 18;
+    const rMax = RING_RADII[d.ring] - 18;
+    let best = null;
+    let bestDist = -1;
+    for (const r of [rMin + 4, (rMin + rMax) / 2, rMax - 4]) {
+      for (const k of [0.18, 0.3 * (tMax - tMin), 0.5 * (tMax - tMin), 0.7 * (tMax - tMin), (tMax - tMin) - 0.18]) {
+        const candidate = { x: r * Math.cos(tMin + k), y: r * Math.sin(tMin + k) };
+        if (onLabel(candidate)) continue;
+        const dist = minDistance(candidate, d);
+        if (dist > bestDist) {
+          bestDist = dist;
+          best = candidate;
+        }
+        if (bestDist >= 30) break;
+      }
+      if (bestDist >= 30) break;
+    }
+    if (best) {
+      d.x = best.x;
+      d.y = best.y;
+    }
+  }
+
+  d3.selectAll("g.blip").attr("transform", (d) => "translate(" + d.x + "," + d.y + ")");
+}
+
+// Replace Zalando stars/triangles with ThoughtWorks numbered circles, outer rings, and radial pointers.
+d3.selectAll("g.blip").each(function (d) {
+  const g = d3.select(this);
+  const labelNode = g.select("text").node();
+  const numText = labelNode ? labelNode.textContent : String(d.id || "");
+  g.selectAll("path, circle, text").remove();
+
+  if (d.moved === 2) {
+    g.append("circle")
+      .attr("r", 11.6)
+      .attr("fill", "none")
+      .attr("stroke", d.color)
+      .attr("stroke-width", 1.8);
+  } else if (d.moved === 1 || d.moved === -1) {
+    const radialDeg = Math.atan2(d.y, d.x) * 180 / Math.PI;
+    const pointerDeg = d.moved === 1 ? radialDeg + 180 : radialDeg;
+    g.append("path")
+      .attr("d", TW_POINTER_PATH)
+      .attr("transform", "rotate(" + pointerDeg.toFixed(1) + ")")
+      .style("fill", d.color);
+  }
+
+  g.append("circle")
+    .attr("r", 9)
+    .style("fill", d.color);
+
+  g.append("text")
+    .text(numText)
+    .attr("y", 3.5)
+    .attr("text-anchor", "middle")
+    .style("fill", "#ffffff")
+    .style("font-family", config.font_family)
+    .style("font-size", "10px")
+    .style("font-weight", "bold")
+    .style("pointer-events", "none");
+});
+
+// Add horizontal gutter before the second legend column of each quadrant.
+const leftOffsets = new Set(config.legend_offset.map((o) => o.x));
+d3.selectAll("svg#radar text, svg#radar g[id^='legendItem']").each(function () {
+  const m = (this.getAttribute("transform") || "").match(/^translate\(([-\d.]+),\s*([-\d.]+)\)$/);
+  if (!m) return;
+  const x = parseFloat(m[1]);
+  const y = parseFloat(m[2]);
+  for (const baseX of leftOffsets) {
+    if (Math.abs(x - (baseX + config.legend_column_width)) < 1) {
+      this.setAttribute("transform", "translate(" + (x + 18) + "," + y + ")");
+      break;
+    }
+  }
+});
+
+// Replace default text footer with ThoughtWorks SVG blip legend.
+d3.selectAll("text")
+  .filter(function () { return this.textContent.indexOf("moved up") !== -1; })
+  .remove();
+
+const moveLegend = rootGroup.append("g")
+  .attr("transform", "translate(-290, 442)");
+
+const legendItems = [
+  { x: 0, kind: "new", text: "новое" },
+  { x: 95, kind: "in", text: "перемещено к центру" },
+  { x: 280, kind: "out", text: "перемещено от центра" },
+  { x: 475, kind: "same", text: "без изменений" }
+];
+
+legendItems.forEach((item) => {
+  const itemG = moveLegend.append("g")
+    .attr("transform", "translate(" + item.x + ", 0)");
+  const color = "#555555";
+  if (item.kind === "new") {
+    itemG.append("circle").attr("r", 8.8).attr("fill", "none").attr("stroke", color).attr("stroke-width", 1.5);
+    itemG.append("circle").attr("r", 6.2).attr("fill", color);
+  } else if (item.kind === "in") {
+    itemG.append("path")
+      .attr("d", TW_POINTER_PATH)
+      .attr("transform", "scale(0.72) rotate(180)")
+      .attr("fill", color);
+    itemG.append("circle").attr("r", 6.5).attr("fill", color);
+  } else if (item.kind === "out") {
+    itemG.append("path")
+      .attr("d", TW_POINTER_PATH)
+      .attr("transform", "scale(0.72)")
+      .attr("fill", color);
+    itemG.append("circle").attr("r", 6.5).attr("fill", color);
+  } else {
+    itemG.append("circle").attr("r", 6.5).attr("fill", color);
+  }
+  itemG.append("text")
+    .attr("x", item.kind === "out" ? 19 : 15)
+    .attr("y", 4)
+    .style("font-family", config.font_family)
+    .style("font-size", "12px")
+    .style("fill", "#222222")
+    .text(item.text);
+});
+
+// Render business scenario legend box at the bottom.
+const legendBox = d3.select("svg#radar")
+  .append("g")
+  .attr("transform", "translate(30," + (config.height - 96) + ")");
+
+legendBox.append("rect")
+  .attr("width", config.width - 60)
+  .attr("height", 78)
+  .attr("rx", 6)
+  .attr("ry", 6)
+  .attr("fill", "#f8f9fa")
+  .attr("stroke", "#d0d7de");
+
+legendBox.append("text")
+  .attr("x", 16)
+  .attr("y", 20)
+  .style("font-family", config.font_family)
+  .style("font-size", "12px")
+  .style("font-weight", "bold")
+  .style("fill", "#222222")
+  .text("Ключевые бизнес-сценарии");
+
+[[scenarios[0], scenarios[1]], [scenarios[2], scenarios[3]], [scenarios[4]]].forEach((items, col) => {
+  const x = [16, 480, 1085][col];
+  items.forEach((line, row) => {
+    legendBox.append("text")
+      .attr("x", x)
+      .attr("y", 42 + row * 21)
+      .style("font-family", config.font_family)
+      .style("font-size", "12px")
+      .style("fill", "#333333")
+      .text(line);
+  });
+});
+</script>
+</body>
+</html>
