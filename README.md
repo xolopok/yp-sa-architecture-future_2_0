@@ -71,10 +71,10 @@
 
 ### Задание 4. Облачная инфраструктура: IaaS и Terraform
 
-- [ ] `Task4/` -- Terraform-конфигурация: `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars`.
-- [ ] `Task4/` -- диаграмма автоматизации развёртывания.
-- [ ] `Task4/` -- скриншот результата `terraform apply`.
-- [ ] `Task4/justification.md` -- обоснование конфигурации.
+- [x] `Task4/` -- Terraform-конфигурация: `main.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars`.
+- [x] `Task4/` -- диаграмма автоматизации развёртывания.
+- [x] `Task4/` -- скриншот результата `terraform apply`.
+- [x] `Task4/justification.md` -- обоснование конфигурации.
 
 ## Использование ИИ
 
